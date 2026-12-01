@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="使用三年的合成月度指标测试本地 DuckDB 的交互查询速度。">
+  <title>月度指标测速</title>
+  <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="metrics.css">
+  <script defer src="metrics.js"></script>
+</head>
+<body>
+  <header class="topbar"><div class="frame topbar-inner"><strong>月度指标测速</strong><span>合成数据 · 本机 DuckDB</span></div></header>
+  <main class="frame">
+    <div class="heading"><h1>集团月度指标</h1><span id="dataset">正在读取数据集…</span></div>
+    <form id="controls" class="panel filters">
+      <label>查询场景 <select id="kind"><option value="trend">单公司三年趋势</option><option value="companies">单月跨公司对比</option><option value="report">单公司月报</option></select></label>
+      <label id="period-field">期数 <select id="period"></select></label>
+      <label id="company-field">公司 <select id="company"></select></label>
+      <label id="metric-field">指标 <select id="metric"></select></label>
+      <label id="scope-field">口径 <select id="scope"></select></label>
+      <button id="search" class="primary" type="submit" disabled>查询</button>
+    </form>
+    <p id="status" role="status" aria-live="polite">正在连接 Magpie MCP…</p>
+    <section id="results" hidden aria-label="查询结果">
+      <div class="panel metrics timing">
+        <div><span>页面耗时 · 点击到更新</span><strong id="elapsed"></strong></div>
+        <div><span>DuckDB · 执行和取数</span><strong id="sql"></strong></div>
+        <div><span>结果条数</span><strong id="count"></strong></div>
+      </div>
+      <section id="chart-panel" class="panel chart-panel" hidden><h2 id="chart-title"></h2><div class="trend"><canvas id="trend" role="img"></canvas></div></section>
+      <section class="panel ledger">
+        <h2 id="table-title">查询明细</h2>
+        <div class="table-scroll"><table><thead id="columns"></thead><tbody id="rows"></tbody></table></div>
+        <div id="pagination" class="pagination" hidden><span id="page-label"></span><button id="prev" type="button">上一页</button><button id="next" type="button">下一页</button></div>
+      </section>
+    </section>
+  </main>
+</body>
+</html>

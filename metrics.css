@@ -1,0 +1,6 @@
+.timing { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#chart-panel { margin-bottom: var(--space-sm); }
+#chart-panel canvas { height: 180px; }
+#table-title { max-width: none; }
+.table-scroll:focus-visible { outline-offset: -2px; }
+@media (max-width: 520px) { .timing strong { font-size: 1.15rem; } }

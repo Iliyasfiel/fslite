@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="配置月度指标模板，导入 Excel，并按公司和指标查询或比较数据。">
+  <title>集团月度 BI</title>
+  <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="monthly.css">
+  <script defer src="monthly_charts.js"></script>
+  <script defer src="monthly.js"></script>
+</head>
+<body>
+  <header class="topbar"><div class="frame topbar-inner"><strong>集团月度 BI</strong><span id="data-summary">正在连接本机数据…</span></div></header>
+  <main class="frame">
+    <nav class="nav" aria-label="功能">
+      <a href="#query" data-page="query">数据查询</a>
+      <a href="#charts" data-page="charts">数据可视化</a>
+      <a href="#import" data-page="import">模板导入</a>
+      <a href="#config" data-page="config">模板配置</a>
+    </nav>
+    <p id="app-status" role="status" aria-live="polite"></p>
+    <section id="query-page" hidden>
+      <div class="heading"><h1>数据查询</h1><span id="query-count"></span></div>
+      <form id="query-form" class="panel filters">
+        <label>公司<select name="company"></select></label>
+        <label>起始期数<input type="month" name="start"></label>
+        <label>结束期数<input type="month" name="end"></label>
+        <label>指标<select name="metric"></select></label>
+        <button type="submit" class="primary">查询</button>
+        <button type="reset">清空筛选</button>
+      </form>
+      <section class="panel ledger section-gap">
+        <h2>月度明细</h2>
+        <div class="table-scroll" tabindex="0" aria-label="指标明细，可横向滚动"><table class="data-table"><thead id="query-head"></thead><tbody id="query-body"></tbody></table></div>
+        <div class="pagination"><span id="page-number"></span><button id="previous" type="button" disabled>上一页</button><button id="next" type="button" disabled>下一页</button></div>
+      </section>
+    </section>
+    <section id="charts-page" hidden>
+      <div class="heading"><h1>数据可视化</h1></div>
+      <form id="charts-form" class="panel filters charts-filter">
+        <label>公司<select name="company" required></select></label>
+        <label>起始期数<input type="month" name="start" required></label>
+        <label>结束期数<input type="month" name="end" required></label>
+        <fieldset><legend id="chart-scope-label">图表口径</legend><label><input type="radio" name="mode" value="ytd" checked> 当年累计</label><label><input type="radio" name="mode" value="monthly"> 单月值</label></fieldset>
+        <div class="metric-builder"><label>添加对比指标<select id="chart-metric"></select></label><button id="add-metric" type="button">添加指标</button></div>
+        <ul id="selected-metrics" class="pills" aria-label="已选指标"></ul>
+        <button type="submit" class="primary">更新图表</button>
+      </form>
+      <section class="panel chart-panel section-gap"><h2>绝对值趋势</h2><div id="absolute" class="plots"></div></section>
+      <section class="panel chart-panel section-gap"><h2>同比增长趋势</h2><div id="yoy" class="plots"></div><p class="muted">优先显示 Excel 提供的同比。缺失时用可用的正基期计算，缺少有效基期时留空。</p></section>
+    </section>
+    <section id="import-page" hidden>
+      <div class="heading"><h1>模板导入</h1></div>
+      <form id="import-form" class="panel form-panel">
+        <h2>导入 Excel</h2>
+        <p id="import-reference" class="muted"></p>
+        <div class="actions section-gap"><label>选择工作簿<input id="workbook" type="file" accept=".xlsx" required></label><button type="submit" class="primary">校验并导入</button><button id="download-template" type="button">下载当前模板</button></div>
+        <progress id="progress" aria-label="Excel 上传进度" hidden></progress>
+      </form>
+      <section id="duplicate-review" class="panel form-panel section-gap" hidden aria-labelledby="duplicate-title">
+        <h2 id="duplicate-title" tabindex="-1">发现重复记录</h2>
+        <p id="duplicate-summary" class="section-gap"></p>
+        <ul id="duplicate-examples" class="muted"></ul>
+        <p class="muted">跳过时保留已有记录，文件内相同键采用第一行。覆盖时使用文件内最后一行，整行替换，包括空白值。</p>
+        <div class="actions section-gap"><button id="skip-duplicates" class="primary" type="button">跳过重复并导入</button><button id="replace-duplicates" class="danger" type="button">覆盖重复并导入</button><button id="cancel-import" type="button">取消本次导入</button></div>
+      </section>
+      <p id="import-outcome" class="section-gap" role="status"></p>
+    </section>
+    <section id="config-page" hidden>
+      <div class="heading"><h1>模板配置</h1></div>
+      <form id="config-form">
+        <section class="panel form-panel">
+          <h2>工作表与维度列名</h2>
+          <div id="header-fields" class="field-grid section-gap"></div>
+          <p class="muted section-gap">期数使用 YYYY-MM。期数、公司和指标占三列，第四个维度的各个取值各占一列，可调整 Excel 列顺序。</p>
+        </section>
+        <section class="panel form-panel section-gap">
+          <h2 id="scope-editor-title">口径（最多 10 个）</h2><div id="scopes-editor" class="editor"></div>
+          <button type="button" data-add="scopes">添加口径</button>
+        </section>
+        <section class="panel form-panel section-gap">
+          <h2>公司</h2><p class="muted">名称与 Excel 中的值匹配，编码用于识别同一家公司的历史记录。</p>
+          <div id="companies-editor" class="editor"></div><button type="button" data-add="companies">添加公司</button>
+          <details class="bulk section-gap"><summary>批量粘贴公司</summary><label>从 Excel 复制两列，依次为编码、名称<textarea id="companies-paste" rows="4" spellcheck="false"></textarea></label><button type="button" data-paste="companies">添加到配置草稿</button></details>
+        </section>
+        <section class="panel form-panel section-gap">
+          <h2>指标</h2><p class="muted">百分比在库中存为小数，例如 20% 存为 0.20。数值按所填单位存储，如填写万元就直接按万元录入。</p>
+          <div id="metrics-editor" class="editor"></div><button type="button" data-add="metrics">添加指标</button>
+          <details class="bulk section-gap"><summary>批量粘贴指标</summary><label>从 Excel 复制五列，依次为编码、名称、单位、数值或百分比、小数位<textarea id="metrics-paste" rows="4" spellcheck="false"></textarea></label><button type="button" data-paste="metrics">添加到配置草稿</button></details>
+        </section>
+        <div class="actions config-actions"><button type="submit" class="primary">保存模板配置</button><button type="button" id="restore-config">撤销未保存的编辑</button></div>
+      </form>
+    </section>
+  </main>
+</body>
+</html>
